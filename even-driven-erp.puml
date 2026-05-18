@@ -1,0 +1,69 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(customer, "Customer", "Shops online")
+Person(admin, "Admin", "Manages system")
+
+System_Boundary(ecommerce, "E-Commerce System") {
+
+    Container(web, "Web App", "React", "UI")
+    Container(api, "API Gateway", "Spring Boot", "Routing")
+
+    Container(auth, "Auth Service", "Spring Boot", "Auth")
+    Container(product, "Product Service", "Spring Boot", "Catalog")
+    Container(cart, "Cart Service", "Spring Boot", "Cart")
+    Container(order, "Order Service", "Spring Boot", "Orders")
+    Container(payment, "Payment Service", "Spring Boot", "Payments")
+    Container(inventory, "Inventory Service", "Spring Boot", "Stock")
+
+    ' ✅ NEW: ERP Integration Service (Event Consumer)
+    Container(erpIntegration, "ERP Integration Service", "Spring Boot + Kafka Consumer", "Consumes events and syncs with ERP")
+
+    ContainerDb(db, "PostgreSQL", "Database")
+    Container(redis, "Redis", "Cache")
+    Container(kafka, "Kafka", "Event Bus")
+}
+
+' External Systems
+System_Ext(paymentExt, "Payment Gateway")
+System_Ext(logistics, "Logistics")
+System_Ext(notification, "Notification Service")
+
+' ERP System
+System_Ext(erp, "ERP System", "SAP / Oracle ERP")
+
+' User interactions
+Rel(customer, web, "Uses")
+Rel(admin, web, "Uses")
+
+Rel(web, api, "Calls API")
+
+Rel(api, auth, "Auth")
+Rel(api, product, "Get products")
+Rel(api, cart, "Manage cart")
+Rel(api, order, "Create order")
+
+' Core business flow
+Rel(order, payment, "Process payment")
+Rel(order, inventory, "Update stock")
+
+Rel(payment, paymentExt, "External payment")
+Rel(order, logistics, "Ship order")
+Rel(order, notification, "Send updates")
+
+' ✅ Event Publishing
+Rel(order, kafka, "Publish OrderCreated / OrderCompleted")
+Rel(inventory, kafka, "Publish StockUpdated")
+Rel(payment, kafka, "Publish PaymentCompleted")
+
+' ✅ Event Consumption (ERP Sync)
+Rel(kafka, erpIntegration, "Consume events")
+
+Rel(erpIntegration, erp, "Sync Orders / Inventory / Payments")
+
+' Storage
+Rel(product, db, "Stores data")
+Rel(order, db, "Stores data")
+Rel(cart, redis, "Cache")
+
+@enduml

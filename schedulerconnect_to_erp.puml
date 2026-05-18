@@ -1,0 +1,69 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(customer, "Customer", "Shops online")
+Person(admin, "Admin", "Manages system")
+
+System_Boundary(ecommerce, "E-Commerce System") {
+
+    Container(web, "Web App", "React", "UI")
+    Container(api, "API Gateway", "Spring Boot", "Routing")
+
+    Container(auth, "Auth Service", "Spring Boot", "Auth")
+    Container(product, "Product Service", "Spring Boot", "Catalog")
+    Container(cart, "Cart Service", "Spring Boot", "Cart")
+    Container(order, "Order Service", "Spring Boot", "Orders")
+    Container(payment, "Payment Service", "Spring Boot", "Payments")
+    Container(inventory, "Inventory Service", "Spring Boot", "Stock")
+
+    ' ✅ NEW: Scheduler / Batch Job
+    Container(scheduler, "Scheduler Service", "Spring Boot + Cron", "Runs scheduled jobs for ERP sync")
+
+    ContainerDb(db, "PostgreSQL", "Database")
+    Container(redis, "Redis", "Cache")
+    Container(kafka, "Kafka", "Event Bus")
+}
+
+' External Systems
+System_Ext(paymentExt, "Payment Gateway")
+System_Ext(logistics, "Logistics")
+System_Ext(notification, "Notification Service")
+
+' ✅ NEW: ERP System
+System_Ext(erp, "ERP System", "SAP / Oracle ERP")
+
+' User interactions
+Rel(customer, web, "Uses")
+Rel(admin, web, "Uses")
+
+Rel(web, api, "Calls API")
+
+Rel(api, auth, "Auth")
+Rel(api, product, "Get products")
+Rel(api, cart, "Manage cart")
+Rel(api, order, "Create order")
+
+' Core flow
+Rel(order, payment, "Process payment")
+Rel(order, inventory, "Update stock")
+
+Rel(payment, paymentExt, "External payment")
+Rel(order, logistics, "Ship order")
+Rel(order, notification, "Send updates")
+
+' Event-driven
+Rel(order, kafka, "Publish events")
+Rel(kafka, notification, "Consume events")
+
+' Storage
+Rel(product, db, "Stores data")
+Rel(order, db, "Stores data")
+Rel(cart, redis, "Cache")
+
+' ✅ NEW: Scheduler → ERP Integration
+Rel(scheduler, order, "Fetch completed orders")
+Rel(scheduler, inventory, "Fetch stock updates")
+
+Rel(scheduler, erp, "Sync Orders & Inventory (Batch API / SFTP)")
+
+@enduml
